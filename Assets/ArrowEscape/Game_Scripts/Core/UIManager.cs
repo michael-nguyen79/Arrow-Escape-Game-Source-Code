@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using System.Collections;
+using System.Collections.Generic;
 
 namespace Core
 {
@@ -19,7 +20,8 @@ namespace Core
 
         [Header("Hearts UI")]
         public GameObject heartUIObj;
-        public Image[] heartImages;
+        public GameObject heartPrefab;
+        private List<GameObject> activeHearts = new List<GameObject>();
 
         [Header("Panels")]
         public GameObject winPanel;
@@ -173,15 +175,35 @@ namespace Core
             }
         }
 
+        public void InitializeHearts(int maxHearts)
+        {
+            if (heartPrefab == null || heartUIObj == null) return;
+            
+            // Clear existing hearts
+            foreach (Transform child in heartUIObj.transform)
+            {
+                Destroy(child.gameObject);
+            }
+            activeHearts.Clear();
+            
+            for (int i = 0; i < maxHearts; i++)
+            {
+                GameObject heart = Instantiate(heartPrefab, heartUIObj.transform);
+                activeHearts.Add(heart);
+            }
+        }
+
         public void UpdateHeartsUI(int heartsRemaining)
         {
-            if (heartImages != null)
+            for (int i = 0; i < activeHearts.Count; i++)
             {
-                for (int i = 0; i < heartImages.Length; i++)
+                if (activeHearts[i] != null)
                 {
-                    if (heartImages[i] != null)
+                    // Parent is empty heart, first child is full heart
+                    if (activeHearts[i].transform.childCount > 0)
                     {
-                        heartImages[i].enabled = (i < heartsRemaining);
+                        GameObject fullHeart = activeHearts[i].transform.GetChild(0).gameObject;
+                        fullHeart.SetActive(i < heartsRemaining);
                     }
                 }
             }
@@ -192,13 +214,31 @@ namespace Core
             if (gridVisualizerButton != null)
             {
                 var text = gridVisualizerButton.GetComponentInChildren<TextMeshProUGUI>();
-                if (text != null) text.text = $"({gridCount})";
+                if (text != null)
+                {
+                    if (LevelManager.Instance != null && !LevelManager.Instance.isGridPurchasable)
+                        text.gameObject.SetActive(false);
+                    else
+                    {
+                        text.gameObject.SetActive(true);
+                        text.text = $"({gridCount})";
+                    }
+                }
             }
             
             if (legalMovesButton != null)
             {
                 var text = legalMovesButton.GetComponentInChildren<TextMeshProUGUI>();
-                if (text != null) text.text = $"({hintCount})";
+                if (text != null)
+                {
+                    if (LevelManager.Instance != null && !LevelManager.Instance.isHintPurchasable)
+                        text.gameObject.SetActive(false);
+                    else
+                    {
+                        text.gameObject.SetActive(true);
+                        text.text = $"({hintCount})";
+                    }
+                }
             }
         }
 
@@ -483,7 +523,7 @@ namespace Core
                         bool hasAds = AdsManager.Instance != null && AdsManager.Instance.enableAds && adReady;
                         bool canBuy = hasCoins || hasAds;
 
-                        bool canUseGrid = LevelManager.Instance.GridPowerUps > 0 || canBuy;
+                        bool canUseGrid = !LevelManager.Instance.isGridPurchasable || LevelManager.Instance.GridPowerUps > 0 || canBuy;
                         gridVisualizerButton.interactable = canUseGrid && canInteract;
                     }
 
@@ -494,7 +534,7 @@ namespace Core
                         bool hasAds = AdsManager.Instance != null && AdsManager.Instance.enableAds && adReady;
                         bool canBuy = hasCoins || hasAds;
 
-                        bool canUseHint = LevelManager.Instance.HintPowerUps > 0 || canBuy;
+                        bool canUseHint = !LevelManager.Instance.isHintPurchasable || LevelManager.Instance.HintPowerUps > 0 || canBuy;
                         legalMovesButton.interactable = canUseHint && canInteract;
                     }
                     

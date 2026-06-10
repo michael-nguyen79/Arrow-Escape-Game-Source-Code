@@ -17,6 +17,10 @@ namespace Core
         public int GridPowerUps { get; private set; }
         public int HintPowerUps { get; private set; }
         
+        [Header("Power-Ups Configuration")]
+        public bool isGridPurchasable = true;
+        public bool isHintPurchasable = true;
+        
         public bool GridUnlockedForLevel { get; private set; }
 
         private const string PREF_LEVEL_INDEX = "CurrentLevelIndex";
@@ -67,7 +71,9 @@ namespace Core
             return movesRemaining > 0;
         }
 
-        private int heartsRemaining = 3;
+        [Header("Hearts Mode Configuration")]
+        public int maxHearts = 3;
+        private int heartsRemaining;
         public bool IsGameActive { get; private set; }
 
         private Vector3 defaultCameraPos;
@@ -104,8 +110,9 @@ namespace Core
             }
             else
             {
-                heartsRemaining = 3;
+                heartsRemaining = maxHearts;
                 UIManager.Instance?.SetGameModeUI(gameWinMode);
+                UIManager.Instance?.InitializeHearts(maxHearts);
                 UIManager.Instance?.UpdateHeartsUI(heartsRemaining);
             }
 
@@ -463,6 +470,12 @@ namespace Core
         
         public bool TryUseGridPowerUp()
         {
+            if (!isGridPurchasable)
+            {
+                GridUnlockedForLevel = true;
+                return true;
+            }
+
             if (GridUnlockedForLevel) return true;
             
             if (GridPowerUps > 0)
@@ -479,6 +492,8 @@ namespace Core
 
         public bool TryUseHintPowerUp()
         {
+            if (!isHintPurchasable) return true;
+
             if (HintPowerUps > 0)
             {
                 HintPowerUps--;
