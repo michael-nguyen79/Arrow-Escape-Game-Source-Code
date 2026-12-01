@@ -1,5 +1,7 @@
 using UnityEngine;
+#if !UNITY_WEBGL
 using GoogleMobileAds.Api;
+#endif
 using System;
 
 namespace Core
@@ -11,6 +13,7 @@ namespace Core
         public static AdsManager Instance { get; private set; }
 
         // Test Ad Unit IDs
+#if !UNITY_WEBGL
 #if UNITY_ANDROID
         public string _rewardedAdUnitId = "ca-app-pub-3055395982997327/5311400294";
 #elif UNITY_IPHONE
@@ -25,6 +28,7 @@ namespace Core
         private RewardedAd _rewardedAd;
         private Action _onRewardEarned;
         private Action _onAdFailed;
+#endif
 
         void Awake()
         {
@@ -32,6 +36,9 @@ namespace Core
             {
                 Instance = this;
                 DontDestroyOnLoad(gameObject);
+#if UNITY_WEBGL
+                enableAds = false;
+#endif
             }
             else
             {
@@ -41,6 +48,7 @@ namespace Core
 
         void Start()
         {
+#if !UNITY_WEBGL
             if (!enableAds) return;
 
             // Initialize the Google Mobile Ads SDK.
@@ -49,6 +57,7 @@ namespace Core
                 LoadRewardedAd();
 /*                CreateBannerView();
 */            });
+#endif
         }
 
       /*  public void CreateBannerView()
@@ -70,16 +79,19 @@ namespace Core
        
         public void DestroyBannerView()
         {
+#if !UNITY_WEBGL
             if (_bannerView != null)
             {
                 Debug.Log("Destroying banner view.");
                 _bannerView.Destroy();
                 _bannerView = null;
             }
+#endif
         }
 
         public void LoadRewardedAd()
         {
+#if !UNITY_WEBGL
             if (!enableAds) return;
 
             // Clean up the old ad before loading a new one.
@@ -112,6 +124,7 @@ namespace Core
                     _rewardedAd = ad;
                     RegisterEventHandlers(_rewardedAd);
                 });
+#endif
         }
 
         public void ShowRewardedAd(Action onReward, Action onFail = null)
@@ -122,6 +135,9 @@ namespace Core
                 return;
             }
 
+#if UNITY_WEBGL
+            onFail?.Invoke();
+#else
             _onRewardEarned = onReward;
             _onAdFailed = onFail;
 
@@ -148,14 +164,20 @@ namespace Core
                 // Try to load again for next time
                 LoadRewardedAd();
             }
+#endif
         }
         
         public bool IsRewardedAdReady()
         {
             if (!enableAds) return true;
+#if UNITY_WEBGL
+            return false;
+#else
             return _rewardedAd != null && _rewardedAd.CanShowAd();
+#endif
         }
 
+#if !UNITY_WEBGL
         private void RegisterEventHandlers(RewardedAd ad)
         {
             // Raised when the ad is estimated to have earned money.
@@ -197,5 +219,6 @@ namespace Core
                 _onAdFailed?.Invoke();
             };
         }
+#endif
     }
 }
